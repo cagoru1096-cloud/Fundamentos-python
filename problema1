@@ -1,0 +1,244 @@
+"""
+Carlos Alberto Gomez Ruiz
+Universidad Nacional Abierta y a Distancia - UNAD
+Curso: Fundamentos de Programación (213022)
+Fase 5 - Evaluación Final POA
+Problema 1: Nivel de compromiso de las sesiones de clientes
+
+Descripción:
+    Una matriz almacena sesiones de clientes en una plataforma digital con el
+    formato [ID del cliente, Duración (segundos), Número de clics].
+    El programa clasifica cada sesión como "Alto", "Medio" o "Bajo" y muestra
+    un informe con el ID del cliente y su clasificación final.
+
+Reglas de negocio:
+    - "Alto" : duración > 180 segundos  Y  clics > 8
+    - "Bajo" : duración < 60 segundos   O  clics < 3
+    - "Medio": cualquier otro caso
+"""
+
+# ----------------------------------------------------------------------------
+# CONSTANTES (umbrales de la lógica de negocio)
+# ----------------------------------------------------------------------------
+DURACION_ALTO = 180   # segundos (se exige estrictamente mayor)
+CLICS_ALTO = 8        # clics (se exige estrictamente mayor)
+DURACION_BAJO = 60    # segundos (bajo si es estrictamente menor)
+CLICS_BAJO = 3        # clics (bajo si es estrictamente menor)
+
+# Posiciones de cada dato dentro de una fila de la matriz
+COL_ID = 0
+COL_DURACION = 1
+COL_CLICS = 2
+
+
+# ----------------------------------------------------------------------------
+# MÓDULOS (FUNCIONES)
+# ----------------------------------------------------------------------------
+def crear_matriz_sesiones():
+    """Crea y retorna la matriz inicial con 10 sesiones de clientes.
+
+    Formato por fila: [ID del cliente, Duración (s), Número de clics]
+    Incluye casos en los valores límite (180, 8, 60 y 3) para validar la lógica.
+    """
+    sesiones = [
+        [101, 240, 12],   # Alto
+        [102, 45, 10],    # Bajo  (duración < 60)
+        [103, 120, 5],    # Medio
+        [104, 200, 2],    # Bajo  (clics < 3)
+        [105, 181, 9],    # Alto  (apenas supera los umbrales)
+        [106, 180, 9],    # Medio (duración = 180 no es > 180)
+        [107, 60, 3],     # Medio (60 y 3 no son menores a los umbrales)
+        [108, 300, 8],    # Medio (clics = 8 no es > 8)
+        [109, 59, 15],    # Bajo  (duración < 60)
+        [110, 90, 7],     # Medio
+    ]
+    return sesiones
+
+
+def clasificar_compromiso(duracion, clics):
+    """Calcula la clasificación de compromiso de UNA sesión.
+
+    Parámetros:
+        duracion (int | float): duración de la sesión en segundos.
+        clics (int): número de clics realizados en la sesión.
+
+    Retorna:
+        str: "Alto", "Medio" o "Bajo".
+    """
+    if duracion > DURACION_ALTO and clics > CLICS_ALTO:
+        return "Alto"
+    elif duracion < DURACION_BAJO or clics < CLICS_BAJO:
+        return "Bajo"
+    else:
+        return "Medio"
+
+
+def datos_validos(fila):
+    """Verifica que una fila tenga 3 datos numéricos y no negativos."""
+    if len(fila) != 3:
+        return False
+    for dato in fila:
+        if not isinstance(dato, (int, float)) or dato < 0:
+            return False
+    return True
+
+
+def evaluar_sesiones(matriz):
+    """Recorre la matriz y retorna una lista con [ID, clasificación] por sesión.
+
+    Las filas con datos inválidos se omiten y se informa por pantalla.
+    """
+    resultados = []
+    for fila in matriz:
+        if not datos_validos(fila):
+            print(f"  (Aviso) Fila omitida por datos inválidos: {fila}")
+            continue
+        categoria = clasificar_compromiso(fila[COL_DURACION], fila[COL_CLICS])
+        resultados.append([fila[COL_ID], categoria])
+    return resultados
+
+
+def contar_por_categoria(resultados):
+    """Retorna un diccionario con la cantidad de sesiones por clasificación."""
+    conteo = {"Alto": 0, "Medio": 0, "Bajo": 0}
+    for _, categoria in resultados:
+        conteo[categoria] += 1
+    return conteo
+
+
+def mostrar_informe(resultados):
+    """Imprime el informe: ID del cliente y clasificación final."""
+    linea = "=" * 40
+    print(linea)
+    print("   INFORME DE COMPROMISO POR SESIÓN")
+    print(linea)
+    print(f"{'ID del cliente':<20}{'Compromiso':<20}")
+    print("-" * 40)
+    for id_cliente, categoria in resultados:
+        print(f"{id_cliente:<20}{categoria:<20}")
+    print(linea)
+
+    conteo = contar_por_categoria(resultados)
+    print("Resumen -> "
+          f"Alto: {conteo['Alto']} | "
+          f"Medio: {conteo['Medio']} | "
+          f"Bajo: {conteo['Bajo']} | "
+          f"Total: {len(resultados)}")
+    print(linea)
+
+
+def leer_entero(mensaje, minimo=0):
+    """Pide por teclado un número entero >= minimo y repite hasta que sea válido."""
+    while True:
+        texto = input(mensaje).strip()
+        try:
+            valor = int(texto)
+        except ValueError:
+            print("  Entrada inválida: escriba un número entero (sin letras ni decimales).")
+            continue
+        if valor < minimo:
+            print(f"  Entrada inválida: el valor debe ser mayor o igual a {minimo}.")
+            continue
+        return valor
+
+
+def existe_id(matriz, id_cliente):
+    """Retorna True si el ID ya está registrado en la matriz."""
+    for fila in matriz:
+        if fila[COL_ID] == id_cliente:
+            return True
+    return False
+
+
+def agregar_sesion(matriz):
+    """Pide los datos de una sesión nueva, la agrega a la matriz y muestra su clasificación."""
+    print("\n--- Agregar nueva sesión ---")
+    id_cliente = leer_entero("ID del cliente (entero positivo): ", 1)
+    while existe_id(matriz, id_cliente):
+        print(f"  El ID {id_cliente} ya está registrado. Use otro ID.")
+        id_cliente = leer_entero("ID del cliente (entero positivo): ", 1)
+    duracion = leer_entero("Duración de la sesión (segundos): ", 0)
+    clics = leer_entero("Número de clics: ", 0)
+
+    matriz.append([id_cliente, duracion, clics])
+    categoria = clasificar_compromiso(duracion, clics)
+    print(f"\nSesión guardada. Cliente {id_cliente} -> Compromiso: {categoria}")
+
+
+def clasificar_sin_guardar():
+    """Clasifica una sesión escrita por el usuario sin guardarla en la matriz."""
+    print("\n--- Clasificar una sesión (sin guardar) ---")
+    duracion = leer_entero("Duración de la sesión (segundos): ", 0)
+    clics = leer_entero("Número de clics: ", 0)
+    print(f"\nResultado -> Compromiso: {clasificar_compromiso(duracion, clics)}")
+
+
+def mostrar_menu():
+    """Imprime las opciones del menú."""
+    print("\n" + "=" * 40)
+    print("   EVALUADOR DE COMPROMISO DE SESIONES")
+    print("=" * 40)
+    print("1. Ver informe de todas las sesiones")
+    print("2. Agregar una sesión nueva")
+    print("3. Clasificar una sesión sin guardarla")
+    print("4. Ejecutar pruebas automáticas")
+    print("5. Salir")
+
+
+def ejecutar_pruebas():
+    """Pruebas de la función de clasificación (casos normales y límite)."""
+    casos = [
+        # (duración, clics, resultado esperado)
+        (240, 12, "Alto"),
+        (181, 9, "Alto"),
+        (180, 9, "Medio"),    # límite de duración
+        (300, 8, "Medio"),    # límite de clics
+        (45, 10, "Bajo"),
+        (59, 15, "Bajo"),
+        (60, 3, "Medio"),     # límites inferiores
+        (200, 2, "Bajo"),
+        (120, 5, "Medio"),
+        (90, 7, "Medio"),
+    ]
+    correctas = 0
+    print("\nPRUEBAS DE LA FUNCIÓN clasificar_compromiso")
+    print("-" * 60)
+    for duracion, clics, esperado in casos:
+        obtenido = clasificar_compromiso(duracion, clics)
+        estado = "OK" if obtenido == esperado else "ERROR"
+        if obtenido == esperado:
+            correctas += 1
+        print(f"Duración={duracion:<4} Clics={clics:<3} "
+              f"Esperado={esperado:<6} Obtenido={obtenido:<6} [{estado}]")
+    print("-" * 60)
+    print(f"Pruebas superadas: {correctas} de {len(casos)}")
+
+
+# ----------------------------------------------------------------------------
+# PROGRAMA PRINCIPAL
+# ----------------------------------------------------------------------------
+def main():
+    matriz = crear_matriz_sesiones()
+    opcion = 0
+    while opcion != 5:
+        mostrar_menu()
+        opcion = leer_entero("Elija una opción (1-5): ", 1)
+        if opcion == 1:
+            mostrar_informe(evaluar_sesiones(matriz))
+        elif opcion == 2:
+            agregar_sesion(matriz)
+        elif opcion == 3:
+            clasificar_sin_guardar()
+        elif opcion == 4:
+            ejecutar_pruebas()
+        elif opcion == 5:
+            print("\nPrograma finalizado.")
+        else:
+            print("  Opción no válida. Elija un número entre 1 y 5.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print("\n\nPrograma interrumpido por el usuario.")
